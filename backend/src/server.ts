@@ -1,0 +1,34 @@
+import Fastify from 'fastify';
+import fastifyJwt from '@fastify/jwt';
+import { pool } from './bd.js';
+import { authRoutes } from './rotas/auth.rotas.js';
+
+const app = Fastify({ logger:true});
+
+const jwtSecret = process.env.JWT_SECRET;
+if(!jwtSecret) {
+    throw new Error('JWT_SECRET não definido no arquivo .env');
+}
+
+app.register(fastifyJwt, {
+    secret: jwtSecret,
+});
+
+app.register(authRoutes);
+
+app.get('/health', async () => {
+    const resultado = await pool.query('SELECT NOW() AS hora_banco');
+    const agora = new Date(resultado.rows[0].hora_banco);
+    return {status: 'ok', banco: 'conectado', hora_utc: agora,hora_brasilia:agora.toLocaleString('pt-BR',{ timeZone: 'America/Sao_Paulo'}),};
+});
+
+async function start() {
+    try {
+      await app.listen({port : 3333});
+    } catch (erro) {
+      app.log.error(erro);
+      process.exit(1);
+    }
+}
+
+start();
