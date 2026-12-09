@@ -20,7 +20,7 @@ const loginSchema = z.object({
 });
 
 // - plugin de rotas de autenticação 
-export async function authRoutes(app: FastifyInstance) {
+export async function authRotas(app: FastifyInstance) {
   app.post('/auth/register', async (request, reply) => {
     const validacao = cadastroSchema.safeParse(request.body);
 
