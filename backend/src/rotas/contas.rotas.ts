@@ -105,26 +105,48 @@ export async function contasRotas(app:FastifyInstance) {
         const idUsuario = request.user.sub;
         const incluirArquivadas = validacaoQuery.data.incluir_arquivadas === 'true';
 
-        const resultado = await pool.query(`SELECT
-         c.id,
-         c.id_instituicao,
-         i.nome AS instituicao_nome,
-         i.cor_hex AS instituicao_cor_hex,
-         c.nome,
-         c.tipo,
-         c.saldo_inicial_centavos,
-         c.incluir_no_total,
-         c.esta_arquivada,
-         c.criada_em
-       FROM conta c
-       INNER JOIN instituicao i ON i.id = c.id_instituicao
-       WHERE c.id_usuario = $1
-         AND ($2::boolean OR c.esta_arquivada = FALSE)
-       ORDER BY c.esta_arquivada ASC, c.nome ASC`,
-      [idUsuario, incluirArquivadas]);
+        const resultado = await pool.query(
+          `SELECT
+            c.id,
+            c.id_instituicao,
+            i.nome AS instituicao_nome,
+            i.cor_hex AS instituicao_cor_hex,
+            c.nome,
+            c.tipo,
+            c.saldo_inicial_centavos,
+            c.saldo_inicial_centavos + COALESCE(
+              SUM(
+                CASE
+                  WHEN t.tipo IN ('renda', 'transferencia_entrada', 'ajuste_rendimento') THEN t.valor_centavos
+                  WHEN t.tipo IN ('gasto', 'transferencia_saida', 'pagamento_fatura') THEN -t.valor_centavos
+                  ELSE 0
+                END
+              ),
+              0
+            )::BIGINT AS saldo_atual_centavos,
+            c.incluir_no_total,
+            c.esta_arquivada,
+            c.criada_em
+          FROM conta c
+          INNER JOIN instituicao i ON i.id = c.id_instituicao
+          LEFT JOIN transacao t ON t.id_conta = c.id
+          WHERE c.id_usuario = $1
+            AND ($2::boolean OR c.esta_arquivada = FALSE)
+          GROUP BY c.id, i.nome, i.cor_hex
+          ORDER BY c.esta_arquivada ASC, c.nome ASC`,
+          [idUsuario, incluirArquivadas]
+        );
+
+        const saldoTotalCentavos = resultado.rows
+        .filter((conta) => !conta.esta_arquivada && conta.incluir_no_total)
+        .reduce(
+          (acumulador, conta) => acumulador + Number(conta.saldo_atual_centavos),
+          0
+        );
 
       return reply.status(200).send({
-        contas: resultado.rows,
+        saldo_total_centavos: saldoTotalCentavos,
+        contas: resultado.rows
       });
     });
 

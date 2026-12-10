@@ -6,6 +6,7 @@ import { instituicoesRotas } from './rotas/instituicoes.rotas.js';
 import { categoriasRotas } from './rotas/categorias.rotas.js';
 import { contasRotas } from './rotas/contas.rotas.js';
 import { cartoesRotas } from './rotas/cartoes.rotas.js';
+import { transacoesRotas } from './rotas/transacoes.rotas.js';
 
 const app = Fastify({ logger:true});
 
@@ -23,6 +24,7 @@ app.register(instituicoesRotas);
 app.register(categoriasRotas);
 app.register(contasRotas);
 app.register(cartoesRotas);
+app.register(transacoesRotas);
 
 app.get('/health', async () => {
     const resultado = await pool.query('SELECT NOW() AS hora_banco');
