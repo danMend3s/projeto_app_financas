@@ -7,6 +7,9 @@ import { categoriasRotas } from './rotas/categorias.rotas.js';
 import { contasRotas } from './rotas/contas.rotas.js';
 import { cartoesRotas } from './rotas/cartoes.rotas.js';
 import { transacoesRotas } from './rotas/transacoes.rotas.js';
+import { faturasRotas } from './rotas/faturas.rotas.js';
+import { dashboardRotas } from './rotas/dashboard.rotas.js';
+import cors from '@fastify/cors';
 
 const app = Fastify({ logger:true});
 
@@ -19,12 +22,25 @@ app.register(fastifyJwt, {
     secret: jwtSecret,
 });
 
+const origensPermitidas = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((origem) => origem.trim())
+  : true;
+
+app.register(cors, {
+  origin: origensPermitidas,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+});
+
+
 app.register(authRotas);
 app.register(instituicoesRotas);
 app.register(categoriasRotas);
 app.register(contasRotas);
 app.register(cartoesRotas);
 app.register(transacoesRotas);
+app.register(faturasRotas);
+app.register(dashboardRotas);
 
 app.get('/health', async () => {
     const resultado = await pool.query('SELECT NOW() AS hora_banco');
