@@ -10,6 +10,7 @@ export function Cadastro() {
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [aceitouPolitica, setAceitouPolitica] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -23,7 +24,7 @@ export function Cadastro() {
     setEnviando(true);
 
     try {
-      await cadastrar(nome, email, senha);
+      await cadastrar(nome, email, senha, aceitouPolitica);
       navigate('/dashboard', { replace: true });
     } catch (err: unknown) {
       setErro(
@@ -41,6 +42,19 @@ export function Cadastro() {
           <div className="mx-auto w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
             <Wallet className="w-6 h-6" />
           </div>
+          <label className="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              required
+              checked={aceitouPolitica}
+              onChange={(e) => setAceitouPolitica(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-slate-700 bg-slate-950 accent-emerald-500 cursor-pointer"
+            />
+            <span>
+              Li e aceito a política de privacidade e os termos de uso do
+              Wallet++.
+            </span>
+          </label>
           <h1 className="text-2xl font-bold tracking-tight">Criar conta</h1>
           <p className="text-sm text-slate-400">
             Comece a organizar suas finanças no Wallet++

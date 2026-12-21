@@ -48,13 +48,15 @@ app.get('/health', async () => {
     return {status: 'ok', banco: 'conectado', hora_utc: agora,hora_brasilia:agora.toLocaleString('pt-BR',{ timeZone: 'America/Sao_Paulo'}),};
 });
 
+const porta = Number(process.env.PORT ?? 3333);
+
 async function start() {
-    try {
-      await app.listen({port : 3333});
-    } catch (erro) {
-      app.log.error(erro);
-      process.exit(1);
-    }
+  try {
+    await app.listen({ port: porta, host: '0.0.0.0' });
+  } catch (erro) {
+    app.log.error(erro);
+    process.exit(1);
+  }
 }
 
 start();

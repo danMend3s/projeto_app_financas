@@ -32,7 +32,7 @@ interface AuthContextData {
   estaAutenticado: boolean;
   carregando: boolean;
   entrar: (email: string, senha: string) => Promise<void>;
-  cadastrar: (nome: string, email: string, senha: string) => Promise<void>;
+  cadastrar: (nome: string, email: string, senha: string, aceitouPolitica: boolean) => Promise<void>;
   atualizarSessao: (usuarioAtualizado: Usuario, novoToken?: string) => void;
   sair: () => void;
 }
@@ -114,10 +114,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsuario(dados.usuario);
   }
 
-  async function cadastrar(nome: string, email: string, senha: string) {
+  async function cadastrar(
+    nome: string,
+    email: string,
+    senha: string,
+    aceitouPolitica: boolean
+  ) {
     await requisicaoAPI('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ nome, email, senha }),
+      body: JSON.stringify({
+        nome,
+        email,
+        senha,
+        aceitou_politica: aceitouPolitica,
+      }),
     });
 
     await entrar(email, senha);

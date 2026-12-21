@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:3333';
+const API_URL = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:3333').replace(/\/+$/, '');
 
 export const TOKEN_STORAGE_KEY = 'wallet_plus_token';
 
