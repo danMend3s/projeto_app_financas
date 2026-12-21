@@ -35,6 +35,7 @@ export async function dashboardRotas(app: FastifyInstance) {
         consultaPorCategoria,
         consultaSaldoContas,
         consultaFaturasMes,
+        consultaEvolucaoMensal,
       ] = await Promise.all([
         pool.query(
           `SELECT
@@ -100,6 +101,26 @@ export async function dashboardRotas(app: FastifyInstance) {
            ORDER BY f.data_vencimento ASC, cc.nome ASC`,
           [idUsuario, ano, mesNumero]
         ),
+        pool.query(
+          `WITH meses AS (
+             SELECT generate_series(
+               $2::timestamp - INTERVAL '5 months',
+               $2::timestamp,
+               INTERVAL '1 month'
+             )::date AS mes_competencia
+           )
+           SELECT
+             TO_CHAR(m.mes_competencia, 'YYYY-MM') AS mes,
+             COALESCE(SUM(CASE WHEN t.tipo = 'renda' THEN t.valor_centavos ELSE 0 END), 0)::BIGINT AS total_rendas_centavos,
+             COALESCE(SUM(CASE WHEN t.tipo = 'gasto' THEN t.valor_centavos ELSE 0 END), 0)::BIGINT AS total_gastos_centavos
+           FROM meses m
+           LEFT JOIN transacao t
+             ON t.mes_competencia = m.mes_competencia
+            AND t.id_usuario = $1
+           GROUP BY m.mes_competencia
+           ORDER BY m.mes_competencia ASC`,
+          [idUsuario, mesCompetencia]
+        ),
       ]);
 
       const totalRendasCentavos = Number(
@@ -135,6 +156,18 @@ export async function dashboardRotas(app: FastifyInstance) {
         valor_total_centavos: Number(fatura.valor_total_centavos),
       }));
 
+      const evolucaoMensal = consultaEvolucaoMensal.rows.map((item) => {
+        const totalRendas = Number(item.total_rendas_centavos);
+        const totalGastos = Number(item.total_gastos_centavos);
+
+        return {
+          mes: item.mes as string,
+          total_rendas_centavos: totalRendas,
+          total_gastos_centavos: totalGastos,
+          balanco_centavos: totalRendas - totalGastos,
+        };
+      });
+
       return reply.status(200).send({
         mes: mesReferencia,
         resumo: {
@@ -145,6 +178,7 @@ export async function dashboardRotas(app: FastifyInstance) {
         },
         gastos_por_categoria: gastosPorCategoria,
         faturas_do_mes: faturasDoMes,
+        evolucao_mensal: evolucaoMensal,
       });
     } catch (erro: unknown) {
       app.log.error(erro);

@@ -12,6 +12,11 @@ import {
   formatarMoeda,
   obterMesAtual,
 } from '../utils/formatadores';
+import { GraficoGastosCategoria, type GastoPorCategoria } from '../components/graficoGastosCategoria';
+import {
+  GraficoEvolucaoMensal,
+  type EvolucaoMensal,
+} from '../components/graficoEvolucaoMensal';
 
 type StatusFatura = 'aberta' | 'fechada' | 'paga';
 
@@ -20,16 +25,6 @@ interface ResumoDashboard {
   total_rendas_centavos: number;
   total_gastos_centavos: number;
   balanco_mes_centavos: number;
-}
-
-interface GastoPorCategoria {
-  id_categoria: string | null;
-  categoria_nome: string;
-  categoria_cor_hex: string;
-  categoria_icone: string | null;
-  quantidade_lancamentos: number;
-  total_centavos: number;
-  percentual: number;
 }
 
 interface FaturaResumoMes {
@@ -46,6 +41,7 @@ interface RespostaDashboard {
   resumo: ResumoDashboard;
   gastos_por_categoria: GastoPorCategoria[];
   faturas_do_mes: FaturaResumoMes[];
+  evolucao_mensal: EvolucaoMensal[];
 }
 
 const seloStatusFatura: Record<StatusFatura, { texto: string; classe: string }> = {
@@ -197,6 +193,27 @@ export function Dashboard() {
             </div>
           </section>
 
+          {/* Evolução dos últimos 6 meses (Rendas vs. Gastos) */}
+            <section className="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-semibold text-base">
+                    Rendas vs. Gastos (últimos 6 meses)
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Comparativo mensal encerrando em {dados.mes}
+                  </p>
+                </div>
+                {carregando && (
+                  <span className="text-xs text-slate-400 animate-pulse">
+                    Atualizando...
+                  </span>
+                )}
+              </div>
+
+              <GraficoEvolucaoMensal dados={dados.evolucao_mensal} />
+            </section>
+
           {/* Gastos por categoria + Faturas do mês */}
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Bloco 1: Gastos por categoria */}
@@ -213,50 +230,10 @@ export function Dashboard() {
                   Nenhum gasto registrado neste mês.
                 </p>
               ) : (
-                <div className="space-y-4">
-                  {dados.gastos_por_categoria.map((categoria) => (
-                    <div
-                      key={categoria.id_categoria ?? 'sem-categoria'}
-                      className="space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{
-                              backgroundColor: categoria.categoria_cor_hex,
-                            }}
-                          />
-                          <span className="font-medium text-slate-200 truncate">
-                            {categoria.categoria_nome}
-                          </span>
-                          <span className="text-xs text-slate-500">
-                            ({categoria.quantidade_lancamentos})
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-medium text-slate-100">
-                            {formatarMoeda(categoria.total_centavos)}
-                          </span>
-                          <span className="text-xs text-slate-400 w-11 text-right">
-                            {categoria.percentual}%
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${Math.min(categoria.percentual, 100)}%`,
-                            backgroundColor: categoria.categoria_cor_hex,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <GraficoGastosCategoria
+                  dados={dados.gastos_por_categoria}
+                  totalGastosCentavos={dados.resumo.total_gastos_centavos}
+                />
               )}
             </div>
 
