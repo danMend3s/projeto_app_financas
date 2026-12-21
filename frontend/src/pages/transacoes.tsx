@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ArrowUpCircle,
   CreditCard,
+  Download,
   Landmark,
   Pencil,
   Plus,
@@ -11,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { baixarCsv, type CelulaCsv } from '../utils/exportarCsv';
 import { requisicaoAPI } from '../services/api';
 import {
   centavosParaInput,
@@ -540,6 +542,47 @@ export function Transacoes() {
     } finally {
       setIdExcluindo(null);
     }
+  }
+  function aoExportarCsv() {
+    if (transacoes.length === 0) return;
+
+    const cabecalhos = [
+      'Data',
+      'Descrição',
+      'Tipo',
+      'Conta / Origem',
+      'Meio de pagamento',
+      'Categoria',
+      'Valor (R$)',
+      'Notas',
+    ];
+
+    const linhas: CelulaCsv[][] = transacoes.map((transacao) => {
+      const ehEntrada =
+        transacao.tipo === 'renda' ||
+        transacao.tipo === 'ajuste_rendimento' ||
+        transacao.tipo === 'transferencia_entrada';
+
+      const valorFormatado = `${ehEntrada ? '' : '-'}${centavosParaInput(
+        transacao.valor_centavos
+      )}`;
+
+      return [
+        { valor: formatarData(transacao.ocorreu_em) },
+        { valor: transacao.descricao },
+        { valor: rotulosTipo[transacao.tipo] },
+        { valor: transacao.conta_nome ?? 'Cartão de crédito' },
+        { valor: rotulosMeioPagamento[transacao.meio_pagamento] },
+        { valor: transacao.categoria_nome ?? '' },
+        { valor: valorFormatado, numerico: true },
+        { valor: transacao.notas ?? '' },
+      ];
+    });
+
+    const sufixoMes = mesFiltro || 'todos';
+    const nomeArquivo = `wallet-extrato-${sufixoMes}.csv`;
+
+    baixarCsv(nomeArquivo, cabecalhos, linhas);
   }
 
   return (
@@ -1114,24 +1157,41 @@ export function Transacoes() {
         <section className="lg:col-span-2 rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-5">
           {/* Barra de filtros */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
               <h2 className="font-semibold text-base">
                 Movimentações ({transacoes.length})
               </h2>
 
-              {temFiltroExtra && (
+              <div className="flex items-center gap-3">
+                {temFiltroExtra && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContaFiltro('');
+                      setCategoriaFiltro('');
+                      setTipoFiltro('');
+                    }}
+                    className="text-xs text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    Limpar filtros
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setContaFiltro('');
-                    setCategoriaFiltro('');
-                    setTipoFiltro('');
-                  }}
-                  className="text-xs text-emerald-400 hover:underline cursor-pointer"
+                  onClick={aoExportarCsv}
+                  disabled={carregando || transacoes.length === 0}
+                  title={
+                    transacoes.length === 0
+                      ? 'Não há movimentações para exportar'
+                      : 'Exportar movimentações do filtro atual em CSV'
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 text-xs font-medium text-slate-200 transition cursor-pointer"
                 >
-                  Limpar filtros
+                  <Download className="w-3.5 h-3.5" />
+                  Exportar CSV
                 </button>
-              )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">

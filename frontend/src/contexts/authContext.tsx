@@ -11,6 +11,7 @@ export interface Usuario {
   id: string;
   nome: string;
   email: string;
+  criada_em?: string;
 }
 
 interface RespostaLogin {
@@ -32,6 +33,7 @@ interface AuthContextData {
   carregando: boolean;
   entrar: (email: string, senha: string) => Promise<void>;
   cadastrar: (nome: string, email: string, senha: string) => Promise<void>;
+  atualizarSessao: (usuarioAtualizado: Usuario, novoToken?: string) => void;
   sair: () => void;
 }
 
@@ -121,6 +123,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await entrar(email, senha);
   }
 
+  function atualizarSessao(usuarioAtualizado: Usuario, novoToken?: string) {
+    if (novoToken) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, novoToken);
+      setToken(novoToken);
+    }
+
+    setUsuario(usuarioAtualizado);
+  }
+
   function sair() {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     setToken(null);
@@ -136,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         carregando,
         entrar,
         cadastrar,
+        atualizarSessao,
         sair,
       }}
     >

@@ -14,11 +14,13 @@ import {
   Receipt,
   Sun,
   Tags,
+  User,
   Wallet,
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/authContext';
 import { useTema, type PaletaTema } from '../contexts/temaContext';
+
 
 const SIDEBAR_STORAGE_KEY = 'wallet_plus_sidebar_recolhida';
 
@@ -240,12 +242,32 @@ export function LayoutApp() {
 
         {/* Rodapé com usuário e botão Sair */}
         <div className="p-3 border-t border-slate-800 space-y-3">
-          <div className={`px-2 ${recolhido ? 'lg:hidden' : ''}`}>
-            <p className="text-sm font-medium text-slate-200 truncate">
-              {usuario?.nome}
-            </p>
-            <p className="text-xs text-slate-400 truncate">{usuario?.email}</p>
-          </div>
+          <NavLink
+            to="/perfil"
+            onClick={() => setMenuAberto(false)}
+            title={recolhido ? 'Meu Perfil' : 'Abrir configurações do perfil'}
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 px-2 py-2 rounded-lg transition ${
+                recolhido ? 'lg:justify-center lg:px-0' : ''
+              } ${
+                isActive
+                  ? 'bg-emerald-500/15 text-emerald-400'
+                  : 'hover:bg-slate-800/70'
+              }`
+            }
+          >
+            <div className="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center shrink-0">
+              <User className="w-4 h-4" />
+            </div>
+            <div className={`min-w-0 ${recolhido ? 'lg:hidden' : ''}`}>
+              <p className="text-sm font-medium text-slate-200 truncate">
+                {usuario?.nome}
+              </p>
+              <p className="text-xs text-slate-400 truncate">
+                {usuario?.email}
+              </p>
+            </div>
+          </NavLink>
 
           <button
             type="button"

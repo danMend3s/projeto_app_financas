@@ -12,6 +12,7 @@ import { Cartoes } from './pages/cartoes';
 import { Transacoes } from './pages/transacoes';
 import { Faturas } from './pages/faturas';
 import { TemaProvider } from './contexts/temaContext';
+import { Perfil } from './pages/perfil';
 
 export default function App() {
   return (
@@ -57,6 +58,7 @@ export default function App() {
               path="/instituicoes"
               element={<Instituicoes />}
             />
+            <Route path="/perfil" element={<Perfil />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/dashboard" replace />} />

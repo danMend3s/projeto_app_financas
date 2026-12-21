@@ -19,6 +19,23 @@ const loginSchema = z.object({
   senha: z.string().min(1,'A senha é obrigatória'),
 });
 
+const atualizarPerfilSchema = z.object({
+  nome: z.string().trim().min(2, 'O nome precisa ter pelo menos 2 caracteres'),
+  email: z.email('E-mail inválido'),
+});
+
+const alterarSenhaSchema = z
+  .object({
+    senha_atual: z.string().min(1, 'A senha atual é obrigatória'),
+    nova_senha: z
+      .string()
+      .min(6, 'A nova senha precisa ter no mínimo 6 caracteres'),
+  })
+  .refine((dados) => dados.nova_senha !== dados.senha_atual, {
+    message: 'A nova senha precisa ser diferente da senha atual',
+    path: ['nova_senha'],
+  });
+
 // - plugin de rotas de autenticação 
 export async function authRotas(app: FastifyInstance) {
   app.post('/auth/register', async (request, reply) => {
@@ -160,6 +177,114 @@ export async function authRotas(app: FastifyInstance) {
 
     return reply.status(200).send({usuario});
   });
+
+  app.patch('/usuarios/me', { preHandler: [autenticar] }, async (request, reply) => {
+    const validacao = atualizarPerfilSchema.safeParse(request.body);
+
+    if (!validacao.success) {
+      return reply.status(400).send({
+        erro: 'Dados inválidos',
+        detalhes: validacao.error.issues,
+      });
+    }
+
+    const idUsuario = request.user.sub;
+    const nomeLimpo = validacao.data.nome.trim();
+    const emailNormalizado = validacao.data.email.trim().toLowerCase();
+
+    try {
+      const resultado = await pool.query(
+        `UPDATE usuario
+         SET nome = $1, email = $2
+         WHERE id = $3
+         RETURNING id, nome, email, versao_politica_privacidade, criada_em`,
+        [nomeLimpo, emailNormalizado, idUsuario]
+      );
+
+      const usuarioAtualizado = resultado.rows[0];
+
+      if (!usuarioAtualizado) {
+        return reply.status(404).send({ erro: 'Usuário não encontrado' });
+      }
+
+      // gera um novo JWT já contendo o nome e e-mail atualizados
+      const token = app.jwt.sign(
+        { nome: usuarioAtualizado.nome, email: usuarioAtualizado.email },
+        { sub: usuarioAtualizado.id, expiresIn: '7d' }
+      );
+
+      return reply.status(200).send({
+        mensagem: 'Perfil atualizado com sucesso',
+        token,
+        usuario: usuarioAtualizado,
+      });
+    } catch (erro: unknown) {
+      const erroPg = erro as { code?: string };
+
+      if (erroPg.code === '23505') {
+        return reply.status(409).send({
+          erro: 'Este e-mail já está em uso por outra conta',
+        });
+      }
+
+      app.log.error(erro);
+      return reply.status(500).send({ erro: 'Erro interno no servidor' });
+    }
+  });
+
+  app.patch(
+    '/usuarios/me/senha',
+    { preHandler: [autenticar] },
+    async (request, reply) => {
+      const validacao = alterarSenhaSchema.safeParse(request.body);
+
+      if (!validacao.success) {
+        return reply.status(400).send({
+          erro: 'Dados inválidos',
+          detalhes: validacao.error.issues,
+        });
+      }
+
+      const idUsuario = request.user.sub;
+      const { senha_atual, nova_senha } = validacao.data;
+
+      try {
+        const consulta = await pool.query(
+          `SELECT id, senha_hash FROM usuario WHERE id = $1`,
+          [idUsuario]
+        );
+
+        const usuario = consulta.rows[0];
+
+        if (!usuario) {
+          return reply.status(404).send({ erro: 'Usuário não encontrado' });
+        }
+
+        const senhaCorreta = await bcrypt.compare(
+          senha_atual,
+          usuario.senha_hash
+        );
+
+        if (!senhaCorreta) {
+          return reply.status(401).send({ erro: 'Senha atual incorreta' });
+        }
+
+        const novoHash = await bcrypt.hash(nova_senha, 10);
+
+        await pool.query(`UPDATE usuario SET senha_hash = $1 WHERE id = $2`, [
+          novoHash,
+          idUsuario,
+        ]);
+
+        return reply.status(200).send({
+          mensagem: 'Senha alterada com sucesso',
+        });
+      } catch (erro: unknown) {
+        app.log.error(erro);
+        return reply.status(500).send({ erro: 'Erro interno no servidor' });
+      }
+    }
+  );
 
   app.delete('/usuarios/me', {preHandler: [autenticar]}, async (request, reply) => {
     const idUsuario = request.user.sub;
