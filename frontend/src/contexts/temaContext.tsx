@@ -7,7 +7,7 @@ import {
 } from 'react';
 
 export type ModoTema = 'escuro' | 'claro';
-export type PaletaTema = 'classico' | 'verde' | 'azul' | 'roxo';
+export type PaletaTema = 'classico' | 'verde' | 'azul' | 'roxo' | 'rosa';
 
 interface TemaContextData {
   modo: ModoTema;
@@ -25,6 +25,7 @@ const paletasValidas: readonly PaletaTema[] = [
   'verde',
   'azul',
   'roxo',
+  'rosa',
 ];
 
 function lerModoInicial(): ModoTema {

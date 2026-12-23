@@ -38,6 +38,16 @@
   --color-emerald-300: #c4b5fd;
 }
 
+:root[data-modo="escuro"][data-paleta="rosa"] {
+  --color-slate-950: #160610;
+  --color-slate-900: #260c1c;
+  --color-slate-800: #451833;
+  --color-slate-700: #63254b;
+  --color-emerald-500: #ec4899;
+  --color-emerald-400: #f472b6;
+  --color-emerald-300: #f9a8d4;
+}
+
 /* =========================================================
    MODO CLARO — Textos escuros + fundos suaves coloridos
    ========================================================= */
@@ -103,6 +113,16 @@
   --color-emerald-500: #7c3aed;
   --color-emerald-400: #6d28d9;
   --color-emerald-300: #5b21b6;
+}
+
+:root[data-modo="claro"][data-paleta="rosa"] {
+  --color-slate-950: #fce0ee;
+  --color-slate-900: #fff5fa;
+  --color-slate-800: #f7b2d4;
+  --color-slate-700: #f288bc;
+  --color-emerald-500: #db2777;
+  --color-emerald-400: #be185d;
+  --color-emerald-300: #9d174d;
 }
 
 body {

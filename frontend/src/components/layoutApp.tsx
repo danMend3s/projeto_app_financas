@@ -64,6 +64,12 @@ const opcoesPaleta: Array<{
     corClaro: '#a78bfa',
     corEscuro: '#7c3aed',
   },
+  {
+    id: 'rosa',
+    rotulo: 'Rosa',
+    corClaro: '#f472b6',
+    corEscuro:'#db2777'
+  },
 ];
 
 export function LayoutApp() {
